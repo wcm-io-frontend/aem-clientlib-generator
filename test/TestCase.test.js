@@ -80,6 +80,45 @@ describe("Test output", function() {
     });
   });
 
+  it("should not list empty files in js.txt and css.txt (issue #55)", function(done) {
+
+    var srcDir = path.join(resultDir, "src");
+    fs.mkdirSync(srcDir);
+    fs.writeFileSync(path.join(srcDir, "app.js"), "console.log(1);");
+    fs.writeFileSync(path.join(srcDir, "empty.js"), "");
+    fs.writeFileSync(path.join(srcDir, "styling.css"), "a {}");
+    fs.writeFileSync(path.join(srcDir, "empty.css"), "");
+
+    var options = {
+      context: __dirname,
+      clientLibRoot: path.resolve(__dirname, "result", "clientlibs-root")
+    };
+
+    var lib = {
+      name: "test.empty.files",
+      assets: {
+        js: ["result/src/app.js", "result/src/empty.js"],
+        css: ["result/src/styling.css", "result/src/empty.css"]
+      }
+    };
+
+    clientlib(lib, options, function() {
+
+      var libDir = path.join(options.clientLibRoot, "test.empty.files");
+      var jsTxt = fs.readFileSync(path.join(libDir, "js.txt"), "utf-8");
+      var cssTxt = fs.readFileSync(path.join(libDir, "css.txt"), "utf-8");
+
+      try {
+        assert.equal(jsTxt, "#base=js\n\napp.js", "js.txt should only list the non-empty file");
+        assert.equal(cssTxt, "#base=css\n\nstyling.css", "css.txt should only list the non-empty file");
+      } catch (error) {
+        return done(error);
+      }
+
+      done();
+    });
+  });
+
   // Regression test for https://github.com/wcm-io-frontend/aem-clientlib-generator/issues/150
   // libs as a single object (not wrapped in an array) should be supported
   it("should support libs as a single object instead of an array (issue #150)", function(done) {
