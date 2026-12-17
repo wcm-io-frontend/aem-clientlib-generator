@@ -33,7 +33,7 @@ jobs:
         run: npm ci
 
       - name: "Integration Test: ${{ matrix.test }}"
-        uses: wcm-io-devops/github-action-maven-build@v2
+        uses: wcm-io-devops/github-action-maven-build@44b2c9237afd4708f004edebd165c7a3cafe0f7d # v2
         with:
           checkout: false
           java-version: ${{ matrix.java-version }}
