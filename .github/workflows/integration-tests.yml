@@ -12,20 +12,19 @@ on:
 jobs:
   integration-tests:
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
     strategy:
       matrix:
         java-version: [21]
         node-version: [lts/*]
         os: [ubuntu-latest,windows-latest,macos-latest]
+        test: [wcmio-archetype-module,wcmio-archetype-module-cjs,wcmio-archetype-commonjs]
     steps:
+      # Checkout and npm ci of the clientlib generator itself are done before the Maven build,
+      # so the Maven build action must not check out the repository again (checkout: false)
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Use Java ${{ matrix.java-version }}
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
-        with:
-          distribution: temurin
-          java-version: ${{ matrix.java-version }}
-          cache: maven
       - name: Use Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
@@ -33,35 +32,19 @@ jobs:
       - name: npm ci
         run: npm ci
 
-      - name: "Integration Test: wcmio-archetype-module"
-        run: mvn clean verify
-        working-directory: integration-test/wcmio-archetype-module
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: always()
+      - name: "Integration Test: ${{ matrix.test }}"
+        uses: wcm-io-devops/github-action-maven-build@v2
         with:
-          name: wcmio-archetype-module-result-${{ matrix.os }}-java${{ matrix.java-version }}
-          path: integration-test/wcmio-archetype-module/result/
-          if-no-files-found: warn
-          include-hidden-files: true
+          checkout: false
+          java-version: ${{ matrix.java-version }}
+          maven-executable: ./mvnw
+          maven-additional-args: |
+            -f integration-test/${{ matrix.test }}/pom.xml
 
-      - name: "Integration Test: wcmio-archetype-module-cjs"
-        run: mvn clean verify
-        working-directory: integration-test/wcmio-archetype-module-cjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
-          name: wcmio-archetype-module-cjs-result-${{ matrix.os }}-java${{ matrix.java-version }}
-          path: integration-test/wcmio-archetype-module-cjs/result/
-          if-no-files-found: warn
-          include-hidden-files: true
-
-      - name: "Integration Test: wcmio-archetype-commonjs"
-        run: mvn clean verify
-        working-directory: integration-test/wcmio-archetype-commonjs
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: always()
-        with:
-          name: wcmio-archetype-commonjs-result-${{ matrix.os }}-java${{ matrix.java-version }}
-          path: integration-test/wcmio-archetype-commonjs/result/
+          name: ${{ matrix.test }}-result-${{ matrix.os }}-java${{ matrix.java-version }}
+          path: integration-test/${{ matrix.test }}/result/
           if-no-files-found: warn
           include-hidden-files: true
